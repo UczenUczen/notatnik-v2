@@ -38,3 +38,19 @@ Decyzja: Nie dodaję tej sekcji, ponieważ obecne kryteria wystarczają do spraw
 Szablon Spec Kit zawiera osobną sekcję określającą mierzalne rezultaty działania programu. W mojej specyfikacji nie ma takiej osobnej sekcji.
 
 Decyzja: Warto ją dodać, ponieważ pozwoli dokładniej określić, po czym można poznać, że program spełnia swój główny cel. Przykładem jest możliwość zapisania notatki i odczytania jej po ponownym uruchomieniu programu.
+
+## Zadanie 4.6 – Porównanie planu z Antigravity
+
+Poprosiłem Antigravity o przygotowanie planu budowy Notatnika na podstawie konstytucji i specyfikacji.
+
+Wygenerowany plan zawiera wszystkie trzy wymagane części: sprawdzenie zgodności z konstytucją, listę potrzebnych plików oraz kolejność prac powiązaną z kryteriami akceptacji.
+
+Antigravity dodał kilka elementów, których nie było w planie z poprzedniej lekcji, między innymi testy automatyczne, bezpieczny zapis przez plik tymczasowy oraz natychmiastowe odświeżanie listy notatek.
+
+Pominął natomiast osobną sekcję „Poza planem” oraz wyraźny etap podglądu treści notatki po kliknięciu na liście.
+
+Zauważyłem również, że agent częściowo wszedł na teren specyfikacji. Zaproponował zamknięcie sekcji „Do ustalenia” i ustalenie dokładnego formatu nagłówka Markdown. Są to kwestie, które powinny zostać rozstrzygnięte w specyfikacji, a nie samodzielnie dopowiedziane w planie.
+
+Plan jest zgodny z głównymi zasadami konstytucji. Agent wskazał jednak, że przed rozpoczęciem budowy trzeba wybrać szablon projektu.
+
+Wniosek: Antigravity przygotował bardziej szczegółowy plan niż ten z poprzedniej lekcji, ale niektóre dodatkowe propozycje wykraczają poza zakres samego planowania.
