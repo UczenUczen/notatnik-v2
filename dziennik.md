@@ -54,3 +54,7 @@ Zauważyłem również, że agent częściowo wszedł na teren specyfikacji. Zap
 Plan jest zgodny z głównymi zasadami konstytucji. Agent wskazał jednak, że przed rozpoczęciem budowy trzeba wybrać szablon projektu.
 
 Wniosek: Antigravity przygotował bardziej szczegółowy plan niż ten z poprzedniej lekcji, ale niektóre dodatkowe propozycje wykraczają poza zakres samego planowania.
+
+## Zadanie 4.7
+
+Żeby mój projekt Notatnik osiągnął poziom spec-anchored, a nie pozostał na poziomie spec-first, specyfikacja `specs/001-notatnik/specs.md` musiałaby być stale przechowywana w repozytorium i aktualizowana przy każdej zmianie programu, tak aby opisywała nie tylko początkowe założenia, ale również aktualne funkcje i zachowanie aplikacji oraz służyła jako punkt odniesienia podczas jej dalszego rozwijania.
