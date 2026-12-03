@@ -22,3 +22,19 @@ W narzędziu Kiro odpowiadają im pliki `product.md`, `tech.md` i `structure.md`
 ### 4. Poziom zastosowany w projekcie Notatnik
 
 Mój projekt Notatnik znajduje się na poziomie **Spec-first**, ponieważ najpierw przygotowałem specyfikację opisującą działanie programu, a dopiero później przechodzę do jego tworzenia.
+
+## Zadanie 4.5 – Porównanie specyfikacji z szablonem Spec Kit
+
+Porównałem swoją specyfikację Notatnika z oficjalnym szablonem Spec Kit.
+
+**1. Historyjki użytkownika i priorytety**
+
+W szablonie Spec Kit znajdują się historyjki użytkownika z przypisanymi priorytetami oraz opisem niezależnego testowania. W mojej specyfikacji nie ma takiego podziału, ponieważ zastosowałem kryteria akceptacji K1–K8.
+
+Decyzja: Nie dodaję tej sekcji, ponieważ obecne kryteria wystarczają do sprawdzenia działania niewielkiego programu Notatnik.
+
+**2. Mierzalne kryteria sukcesu**
+
+Szablon Spec Kit zawiera osobną sekcję określającą mierzalne rezultaty działania programu. W mojej specyfikacji nie ma takiej osobnej sekcji.
+
+Decyzja: Warto ją dodać, ponieważ pozwoli dokładniej określić, po czym można poznać, że program spełnia swój główny cel. Przykładem jest możliwość zapisania notatki i odczytania jej po ponownym uruchomieniu programu.
