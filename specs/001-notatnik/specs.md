@@ -14,15 +14,15 @@ Program jest przeznaczony dla osób, które chcą szybko zapisywać i przechowyw
 - Zapewnia cały interfejs użytkownika oraz wszystkie komunikaty programu w języku polskim, z poprawnymi polskimi znakami.
 - Umożliwia tworzenie notatek zawierających tytuł (mieszczący się w jednej linii) oraz treść (mogącą mieć wiele linii i zawierać składnię Markdown), bez limitu liczby znaków dla tytułu i treści.
 - Odrzuca próbę zapisu notatki, gdy pole tytułu lub pole treści jest puste albo zawiera wyłącznie białe znaki — przy takiej próbie przycisk „Zapisz” pozostaje dostępny, program wyświetla po polsku komunikat „Wpisz tytuł i treść notatki”, nie zapisuje notatki i nie zmienia pliku `notatki.md`.
-- Zapisuje wszystkie notatki w jednym lokalnym pliku `notatki.md` umieszczonym w katalogu uruchomienia programu, w kodowaniu UTF-8.
+- Zapisuje wszystkie notatki w jednym lokalnym pliku `notatki.md` umieszczonym w bieżącym katalogu roboczym programu (`Environment.CurrentDirectory`), w kodowaniu UTF-8.
 - Przechowuje notatki w formacie Markdown ustalonym w decyzji 0001: każda notatka rozpoczyna się nagłówkiem `## RRRR-MM-DD GG:MM — Tytuł` (np. `## 2026-12-10 08:50 — Zakupy`), a pod nagłówkiem znajduje się treść notatki.
-- Oddziela kolejne notatki w pliku `notatki.md` dokładnie jedną pustą linią; nagłówek `##` wpisany wewnątrz treści notatki nie jest traktowany jako początek kolejnej notatki.
+- Oddziela kolejne notatki w pliku `notatki.md` dokładnie jedną pustą linią (większa liczba pustych linii między notatkami oznacza niezgodną strukturę pliku); nagłówek `##` wpisany wewnątrz treści notatki nie jest traktowany jako początek kolejnej notatki.
 - Zapisuje datę i godzinę utworzenia notatki w formacie `RRRR-MM-DD GG:MM` (godzina w formacie 24-godzinnym), używając czasu lokalnego komputera.
 - Umieszcza najnowsze notatki na początku pliku `notatki.md` (w tym przy kilku notatkach zapisanych w tej samej minucie — najnowsza zapisana notatka znajduje się wyżej), co przy każdym zapisie wiąże się z przepisaniem całego pliku z zachowaniem dotychczasowych notatek.
 - Po poprawnym zapisie notatki czyści pola tytułu i treści, wyświetla użytkownikowi potwierdzenie w języku polskim oraz od razu odświeża listę notatek bez konieczności ponownego uruchamiania programu.
 - Obsługuje polskie znaki przy zapisie i odczycie w tytułach, treściach oraz interfejsie.
-- Odczytuje wcześniej zapisane notatki z pliku `notatki.md` po ponownym uruchomieniu programu.
-- Informuje użytkownika w języku polskim o błędach podczas odczytu i zapisu danych oraz chroni istniejące dane przed utratą, nadpisaniem lub uszkodzeniem; po błędzie odczytu lub nierozpoznaniu struktury pliku `notatki.md` blokuje możliwość zapisywania nowych notatek do czasu rozwiązania problemu.
+- Odczytuje wcześniej zapisane notatki z pliku `notatki.md` po ponownym uruchomieniu programu; jeśli istniejący plik `notatki.md` ma 0 bajtów lub zawiera wyłącznie białe znaki, traktuje go jako pustą listę notatek, a nie błąd struktury.
+- Informuje użytkownika w języku polskim o błędach podczas odczytu i zapisu danych oraz chroni istniejące dane przed utratą, nadpisaniem lub uszkodzeniem; po błędzie odczytu lub wykryciu niezgodnej struktury pliku `notatki.md` (w tym notatki z poprawnym nagłówkiem, ale bez treści, lub więcej niż jednej pustej linii między notatkami) blokuje możliwość zapisywania nowych notatek do czasu ponownego uruchomienia programu po naprawieniu pliku `notatki.md`.
 
 ## 4. Czego nie robi
 
@@ -36,7 +36,7 @@ Program jest przeznaczony dla osób, które chcą szybko zapisywać i przechowyw
 
 ### K1. Zapisywanie notatek
 
-Kiedy użytkownik wpisze jednoliniowy tytuł oraz treść (jedno- lub wieloliniową, także ze składnią Markdown) i kliknie przycisk „Zapisz”, to notatka zostaje dodana do pliku `notatki.md` w katalogu uruchomienia programu (kodowanie UTF-8) w formacie `## RRRR-MM-DD GG:MM — Tytuł` (czas lokalny komputera w formacie 24-godzinnym) z treścią pod nagłówkiem; pola tytułu i treści zostają wyczyszczone, użytkownik otrzymuje potwierdzenie po polsku, a lista notatek w oknie odświeża się bez restartu programu.
+Kiedy użytkownik wpisze jednoliniowy tytuł oraz treść (jedno- lub wieloliniową, także ze składnią Markdown) i kliknie przycisk „Zapisz”, to notatka zostaje dodana do pliku `notatki.md` w bieżącym katalogu roboczym programu (Environment.CurrentDirectory) (kodowanie UTF-8) w formacie `## RRRR-MM-DD GG:MM — Tytuł` (czas lokalny komputera w formacie 24-godzinnym) z treścią pod nagłówkiem; pola tytułu i treści zostają wyczyszczone, użytkownik otrzymuje potwierdzenie po polsku, a lista notatek w oknie odświeża się bez restartu programu.
 
 Sprawdzenie: utworzyć notatkę, kliknąć „Zapisz”, sprawdzić potwierdzenie, wyczyszczenie pól, natychmiastowe pojawienie się notatki na liście w oknie oraz zawartość i format wpisu w pliku `notatki.md`.
 
@@ -66,27 +66,27 @@ Sprawdzenie: przy dostępnym przycisku „Zapisz” spróbować zapisać notatk�
 
 ### K6. Brak pliku
 
-Kiedy plik `notatki.md` jeszcze nie istnieje w katalogu uruchomienia programu, to program uruchamia się z pustą listą notatek (bez błędu odczytu) i tworzy plik `notatki.md` w UTF-8 podczas pierwszego poprawnego zapisu.
+Kiedy plik `notatki.md` jeszcze nie istnieje w bieżącym katalogu roboczym programu (Environment.CurrentDirectory), to program uruchamia się z pustą listą notatek (bez błędu odczytu) i tworzy plik `notatki.md` w UTF-8 podczas pierwszego poprawnego zapisu.
 
-Sprawdzenie: uruchomić program bez pliku `notatki.md` w katalogu uruchomienia, zapisać pierwszą notatkę i sprawdzić, czy plik został utworzony we właściwym miejscu i zawiera zapisaną notatkę.
+Sprawdzenie: uruchomić program bez pliku `notatki.md` w bieżącym katalogu roboczym programu (Environment.CurrentDirectory), zapisać pierwszą notatkę i sprawdzić, czy plik został utworzony we właściwym miejscu i zawiera zapisaną notatkę.
 
 ### K7. Błąd zapisu
 
-Kiedy podczas zapisywania (w tym podczas przepisywania całego pliku) wystąpi błąd, to program informuje użytkownika o problemie w języku polskim (z poprawnymi polskimi znakami) i chroni wcześniejsze dane — jeśli nowy zapis się nie powiedzie, program nie może uszkodzić, skrócić ani utracić dotychczasowej zawartości pliku `notatki.md`.
+Kiedy podczas zapisywania (w tym podczas przepisywania całego pliku) wystąpi błąd, to program informuje użytkownika o problemie w języku polskim (z poprawnymi polskimi znakami) i chroni wcześniejsze dane — jeśli nowy zapis się nie powiedzie, program nie może uszkodzić, skrócić ani utracić dotychczasowej zawartości pliku `notatki.md`. W przypadku nieudanego zapisu pola tytułu i treści pozostają wypełnione, aby użytkownik nie utracił wpisanych danych.
 
 Sprawdzenie: wywołać sytuację uniemożliwiającą zapis przy istniejących notatkach, spróbować zapisać nową notatkę i sprawdzić komunikat w języku polskim oraz to, że dotychczasowa zawartość pliku `notatki.md` pozostała w pełni nienaruszona.
 
 ### K8. Zablokowany plik
 
-Kiedy plik `notatki.md` jest zablokowany (otwarty w innym programie w sposób uniemożliwiający modyfikację) i nie można go zapisać, to program wyświetla komunikat błędu po polsku oraz chroni wcześniejsze dane — niepowodzenie zapisu nie może uszkodzić ani spowodować utraty dotychczasowej zawartości pliku `notatki.md`.
+Kiedy plik `notatki.md` jest zablokowany (otwarty w innym programie w sposób uniemożliwiający modyfikację) i nie można go zapisać, to program wyświetla komunikat błędu po polsku oraz chroni wcześniejsze dane — niepowodzenie zapisu nie może uszkodzić ani spowodować utraty dotychczasowej zawartości pliku `notatki.md`. W przypadku nieudanego zapisu pola tytułu i treści pozostają wypełnione, aby użytkownik nie utracił wpisanych danych.
 
 Sprawdzenie: na systemie Windows otworzyć plik `notatki.md` w innym programie w sposób uniemożliwiający modyfikację, następnie spróbować zapisać notatkę i sprawdzić komunikat błędu w języku polskim oraz nienaruszoną zawartość pliku `notatki.md`.
 
 ### K9. Błąd odczytu
 
-Kiedy plik `notatki.md` istnieje, ale podczas jego odczytu wystąpi błąd albo program nie potrafi poprawnie odczytać struktury pliku (np. brak dostępu do odczytu lub uszkodzona/niezgodna z formatem zawartość), to program informuje użytkownika o problemie w języku polskim (z poprawnymi polskimi znakami), blokuje możliwość zapisywania nowych notatek do czasu rozwiązania problemu oraz nie nadpisuje ani nie usuwa pliku `notatki.md`.
+Kiedy plik `notatki.md` istnieje, ale podczas jego odczytu wystąpi błąd albo program wykryje niezgodną z formatem strukturę pliku (np. brak dostępu do odczytu, nierozpoznana zawartość, notatka zawierająca poprawny nagłówek bez treści albo więcej niż jedna pusta linia między notatkami), to program informuje użytkownika o problemie w języku polskim (z poprawnymi polskimi znakami), blokuje możliwość zapisywania nowych notatek do czasu ponownego uruchomienia programu po naprawieniu pliku `notatki.md` oraz nie nadpisuje ani nie usuwa pliku `notatki.md`. Istniejący plik `notatki.md`, który ma 0 bajtów lub zawiera wyłącznie białe znaki, jest traktowany jako pusta lista notatek, a nie błąd struktury.
 
-Sprawdzenie: wywołać błąd odczytu istniejącego pliku `notatki.md` (np. odebrać uprawnienia odczytu albo umieścić strukturę, której program nie potrafi poprawnie odczytać), uruchomić program lub podjąć próbę operacji i sprawdzić komunikat po polsku, zablokowanie możliwości zapisywania nowych notatek do czasu rozwiązania problemu oraz to, że plik `notatki.md` nie został usunięty ani nadpisany.
+Sprawdzenie: wywołać błąd odczytu istniejącego pliku `notatki.md` (np. odebrać uprawnienia odczytu albo umieścić w pliku niezgodną strukturę: nierozpoznaną zawartość, notatkę z poprawnym nagłówkiem bez treści lub więcej niż jedną pustą linię między notatkami), uruchomić program lub podjąć próbę operacji i sprawdzić komunikat po polsku, zablokowanie możliwości zapisywania nowych notatek do czasu ponownego uruchomienia programu po naprawieniu pliku `notatki.md` oraz to, że plik `notatki.md` nie został usunięty ani nadpisany; osobno sprawdzić, że istniejący plik `notatki.md` o rozmiarze 0 bajtów lub zawierający wyłącznie białe znaki uruchamia program z pustą listą notatek bez błędu.
 
 ## 6. Do ustalenia
 
