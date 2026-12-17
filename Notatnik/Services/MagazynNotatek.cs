@@ -40,7 +40,35 @@ public sealed class WynikOdczytuNotatek
 }
 
 /// <summary>
-/// Odpowiada za odczyt pliku notatki.md z bieżącego katalogu roboczego programu.
+/// Jednoznaczny wynik operacji zapisu nowej notatki do pliku.
+/// </summary>
+public sealed class WynikZapisuNotatki
+{
+    private WynikZapisuNotatki(
+        bool czySukces,
+        IReadOnlyList<Notatka> notatki,
+        string? komunikatBledu)
+    {
+        CzySukces = czySukces;
+        Notatki = notatki;
+        KomunikatBledu = komunikatBledu;
+    }
+
+    public bool CzySukces { get; }
+
+    public IReadOnlyList<Notatka> Notatki { get; }
+
+    public string? KomunikatBledu { get; }
+
+    public static WynikZapisuNotatki Sukces(IReadOnlyList<Notatka> notatki)
+        => new(true, notatki, null);
+
+    public static WynikZapisuNotatki Blad(string komunikatBledu)
+        => new(false, Array.Empty<Notatka>(), komunikatBledu);
+}
+
+/// <summary>
+/// Odpowiada za odczyt i bezpieczny zapis pliku notatki.md z bieżącego katalogu roboczego programu.
 /// </summary>
 public sealed class MagazynNotatek
 {
@@ -97,11 +125,143 @@ public sealed class MagazynNotatek
         }
     }
 
+    public WynikZapisuNotatki Zapisz(Notatka nowaNotatka)
+    {
+        ArgumentNullException.ThrowIfNull(nowaNotatka);
+
+        if (CzyZapisZablokowany)
+        {
+            return WynikZapisuNotatki.Blad(
+                "Zapis nowych notatek jest zablokowany z powodu błędu odczytu pliku notatki.md. " +
+                "Napraw plik i uruchom program ponownie.");
+        }
+
+        string sciezka = SciezkaPliku;
+        IReadOnlyList<Notatka> dotychczasoweNotatki;
+
+        if (!File.Exists(sciezka))
+        {
+            dotychczasoweNotatki = Array.Empty<Notatka>();
+        }
+        else
+        {
+            try
+            {
+                string zawartosc = OdczytajPlikUtf8(sciezka);
+                dotychczasoweNotatki = FormatNotatek.Parsuj(zawartosc);
+            }
+            catch (FormatNotatekException ex)
+            {
+                CzyZapisZablokowany = true;
+                return WynikZapisuNotatki.Blad(
+                    $"{ex.Message} Zapis nowych notatek został zablokowany do ponownego uruchomienia programu.");
+            }
+            catch (DecoderFallbackException)
+            {
+                CzyZapisZablokowany = true;
+                return WynikZapisuNotatki.Blad(
+                    "Plik notatki.md zawiera nieprawidłowe kodowanie znaków (wymagane jest UTF-8). " +
+                    "Zapis nowych notatek został zablokowany do ponownego uruchomienia programu.");
+            }
+            catch (FileNotFoundException)
+            {
+                dotychczasoweNotatki = Array.Empty<Notatka>();
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException)
+            {
+                return WynikZapisuNotatki.Blad(
+                    "Brak uprawnień do dostępu do pliku notatki.md. " +
+                    "Dotychczasowe notatki pozostały nienaruszone.");
+            }
+            catch (IOException)
+            {
+                return WynikZapisuNotatki.Blad(
+                    "Plik notatki.md jest zablokowany przez inny program lub niedostępny. " +
+                    "Dotychczasowe notatki pozostały nienaruszone.");
+            }
+        }
+
+        var nowaLista = new List<Notatka>(dotychczasoweNotatki.Count + 1)
+        {
+            nowaNotatka
+        };
+        nowaLista.AddRange(dotychczasoweNotatki);
+
+        string nowaZawartosc = FormatNotatek.Serializuj(nowaLista);
+
+        try
+        {
+            ZapiszBezpieczniePrzezPlikTymczasowy(sciezka, nowaZawartosc);
+            return WynikZapisuNotatki.Sukces(nowaLista);
+        }
+        catch (EncoderFallbackException)
+        {
+            return WynikZapisuNotatki.Blad(
+                "Nie udało się zakodować notatki w formacie UTF-8. " +
+                "Dotychczasowe notatki pozostały nienaruszone.");
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException)
+        {
+            return WynikZapisuNotatki.Blad(
+                "Brak uprawnień do zapisu pliku notatki.md. " +
+                "Dotychczasowe notatki pozostały nienaruszone.");
+        }
+        catch (IOException)
+        {
+            return WynikZapisuNotatki.Blad(
+                "Nie udało się zapisać pliku notatki.md — plik może być zablokowany przez inny program lub wystąpił błąd dysku. " +
+                "Dotychczasowe notatki pozostały nienaruszone.");
+        }
+    }
+
     private static string OdczytajPlikUtf8(string sciezka)
     {
         using var strumien = new FileStream(sciezka, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         using var czytnik = new StreamReader(strumien, KodowanieUtf8, detectEncodingFromByteOrderMarks: true);
         return czytnik.ReadToEnd();
+    }
+
+    private static void ZapiszBezpieczniePrzezPlikTymczasowy(string sciezkaDocelowa, string zawartosc)
+    {
+        string katalog = Path.GetDirectoryName(sciezkaDocelowa) ?? Environment.CurrentDirectory;
+        string plikTymczasowy = Path.Combine(katalog, $".notatki.{Guid.NewGuid():N}.tmp");
+
+        try
+        {
+            using (var strumien = new FileStream(plikTymczasowy, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var pisarz = new StreamWriter(strumien, KodowanieUtf8))
+            {
+                pisarz.Write(zawartosc);
+                pisarz.Flush();
+                strumien.Flush(flushToDisk: true);
+            }
+
+            File.Move(plikTymczasowy, sciezkaDocelowa, overwrite: true);
+        }
+        finally
+        {
+            UsunPlikTymczasowyBezpiecznie(plikTymczasowy);
+        }
+    }
+
+    private static void UsunPlikTymczasowyBezpiecznie(string plikTymczasowy)
+    {
+        try
+        {
+            if (File.Exists(plikTymczasowy))
+            {
+                File.Delete(plikTymczasowy);
+            }
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+        catch (SecurityException)
+        {
+        }
     }
 
     private WynikOdczytuNotatek ZablokujIZwrocBlad(string komunikat)
