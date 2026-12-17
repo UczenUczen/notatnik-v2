@@ -18,7 +18,7 @@ Plan opracowany na podstawie dokumentów:
   - istniejący plik `notatki.md` mający 0 bajtów lub zawierający wyłącznie białe znaki traktowany jest jako pusta lista notatek (bez błędu);
   - niezgodna struktura pliku (m.in. nierozpoznana zawartość, notatka zawierająca poprawny nagłówek bez treści albo więcej niż jedna pusta linia między notatkami) lub błąd dostępu przy odczycie uruchamiają obsługę błędu K9 i blokują możliwość zapisywania nowych notatek do czasu ponownego uruchomienia programu po naprawieniu pliku `notatki.md`.
 - **Bezpieczeństwo danych przy zapisie:** zapis z najnowszą notatką na górze przepisuje cały plik `notatki.md` przez plik tymczasowy w `Environment.CurrentDirectory`, podmieniając plik docelowy dopiero po pełnym zapisie. W przypadku nieudanego zapisu (K7, K8) dotychczasowy plik `notatki.md` pozostaje nienaruszony, a pola tytułu i treści w oknie pozostają wypełnione.
-- **Język i weryfikacja:** cały interfejs, komunikaty i potwierdzenia w języku polskim z poprawnymi polskimi znakami. Weryfikacja opiera się na budowaniu (`dotnet build`), uruchamianiu programu (`dotnet run`), ręcznym sprawdzaniu wszystkich kryteriów K1–K9 oraz dokumentowaniu dowodów w [dziennik.md](../../dziennik.md) — bez tworzenia osobnego projektu testowego i bez zewnętrznych frameworków testowych NuGet.
+- **Język i weryfikacja:** cały interfejs, komunikaty i potwierdzenia w języku polskim z poprawnymi polskimi znakami. Weryfikacja opiera się na budowaniu (`dotnet build`), uruchamianiu programu (`dotnet run`), sprawdzaniu wszystkich kryteriów K1–K12 oraz dokumentowaniu dowodów w [dziennik.md](../../dziennik.md) — bez tworzenia osobnego projektu testowego i bez zewnętrznych frameworków testowych NuGet.
 
 ---
 
@@ -37,9 +37,7 @@ Plan opracowany na podstawie dokumentów:
 
 ## 3. Poza zakresem pierwszej wersji programu
 
-Zgodnie z [specs/001-notatnik/specs.md](./specs.md) (sekcje 3 i 4) oraz [konstytucja.md](../../konstytucja.md) do zakresu pierwszej wersji **nie należą**:
-- edytowanie zapisanych notatek,
-- usuwanie zapisanych notatek,
+Zgodnie z [specs/001-notatnik/specs.md](./specs.md) (sekcje 3 i 4) oraz [konstytucja.md](../../konstytucja.md) do zakresu programu **nie należą**:
 - wyszukiwanie ani filtrowanie notatek,
 - renderowanie lub formatowanie podglądu Markdown do postaci bogatego tekstu/HTML (treść z ewentualną składnią Markdown przechowywana i wyświetlana jest jako zwykły tekst),
 - podpowiedzi (placeholdery/tooltipy) ani inne elementy UI niewymienione w specyfikacji (np. przycisk odświeżania pliku lub ustawienia),
@@ -204,3 +202,39 @@ Każde z poniższych 8 zadań odpowiada jednemu commitowi, z własnym warunkiem 
 - **Gotowe, gdy:** wszystkie kryteria **K1–K9** mają w `dziennik.md` wpis z konkretnym dowodem i statusem przejścia, a przegląd w świeżym kontekście nie wykazuje luk wpływających na kryteria ani wykroczeń poza specyfikację.
 - **Zamykane kryteria:** **K1–K9** oraz weryfikacja końcowa zgodności z konstytucją.
 - **Commit:** `T08: sprawdzenie K1-K9 i dziennik`.
+
+---
+
+### T09. Rozbudowa `MagazynNotatek` o bezpieczną aktualizację i usuwanie notatki
+- **Zakres prac:**
+  - Dodanie w `Notatnik/Services/MagazynNotatek.cs` operacji aktualizacji wybranej notatki (po indeksie w liście, z zachowaniem oryginalnej `DataUtworzenia` i pozycji na liście) oraz usunięcia wybranej notatki (po indeksie w liście).
+  - Pełne zachowanie zasad bezpieczeństwa: blokada przy stanie błędu K9, weryfikacja aktualnego `notatki.md` na dysku przed modyfikacją, bezpieczny zapis całego pliku w UTF-8 przez plik tymczasowy (również zapis pustego pliku przy usunięciu ostatniej notatki), zwrot polskich komunikatów błędów przy K7/K8 bez naruszania pliku docelowego.
+- **Pliki utworzone lub zmienione:**
+  - Zmienione: `Notatnik/Services/MagazynNotatek.cs`.
+- **Gotowe, gdy:** `dotnet build Notatnik` kończy się 0 błędów, a `MagazynNotatek` obsługuje aktualizację i usuwanie wskazanej notatki z tą samą ochroną przed utratą danych co `Zapisz`.
+- **Zamykane kryteria:** **K10**, **K11**, **K12** (warstwa danych).
+- **Commit:** `T09: edycja i usuwanie w magazynie`.
+
+---
+
+### T10. Wybór notatki na liście, tryb edycji, anulowanie i usuwanie w UI
+- **Zakres prac:**
+  - Zmiana listy w `Notatnik/MainWindow.axaml` na umożliwiającą wybór notatki (`ListBox`) oraz dodanie przycisków `Edytuj`, `Usuń` i `Anuluj` w języku polskim z poprawnymi polskimi znakami (bez placeholderów i wyszukiwania).
+  - Obsługa w `Notatnik/MainWindow.axaml.cs`: otwarcia wybranej notatki do edycji, zapisu zmian przez `MagazynNotatek` (z walidacją K5 i zachowaniem pól przy błędach K7/K8), anulowania edycji, usunięcia wybranej notatki (z zakończeniem trybu edycji przy usunięciu aktualnie edytowanej notatki) oraz blokady zapisu/edycji/usuwania w stanie błędu K9.
+- **Pliki utworzone lub zmienione:**
+  - Zmienione: `Notatnik/MainWindow.axaml`, `Notatnik/MainWindow.axaml.cs`.
+- **Gotowe, gdy:** `dotnet build Notatnik` kończy się 0 błędów, a w uruchomionej aplikacji można wybrać notatkę z listy, otworzyć do edycji, zapisać zmiany, anulować edycję oraz usunąć notatkę z odświeżeniem listy i aktualizacją `notatki.md`.
+- **Zamykane kryteria:** **K10**, **K11**, **K12**.
+- **Commit:** `T10: edycja i usuwanie w interfejsie`.
+
+---
+
+### T11. Weryfikacja końcowa K1–K12 i aktualizacja `dziennik.md`
+- **Zakres prac:**
+  - Uruchomienie `dotnet build Notatnik` i weryfikacja wszystkich kryteriów **K1–K12** (dotychczasowe funkcje dodawania i ochrony przed błędami oraz nowe funkcje edycji i usuwania) oraz zgodności z `konstytucja.md`.
+  - Zapisanie wyników i konkretnych dowodów w [dziennik.md](../../dziennik.md).
+- **Pliki utworzone lub zmienione:**
+  - Zmienione: `dziennik.md`.
+- **Gotowe, gdy:** wszystkie kryteria **K1–K12** przechodzą bez regresji i mają dowody w `dziennik.md`.
+- **Zamykane kryteria:** **K1–K12**.
+- **Commit:** `T11: weryfikacja K1-K12 i dziennik`.

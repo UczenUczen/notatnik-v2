@@ -35,11 +35,17 @@ public partial class MainWindow : Window
     private static readonly IBrush RamkaSukcesu = SolidColorBrush.Parse("#2E7D32");
 
     private readonly MagazynNotatek _magazyn = new();
+    private IReadOnlyList<Notatka> _aktualneNotatki = Array.Empty<Notatka>();
+    private int? _indeksEdytowanejNotatki;
 
     public MainWindow()
     {
         InitializeComponent();
         PrzyciskZapisz.Click += PrzyciskZapisz_Click;
+        PrzyciskAnuluj.Click += PrzyciskAnuluj_Click;
+        PrzyciskEdytuj.Click += PrzyciskEdytuj_Click;
+        PrzyciskUsun.Click += PrzyciskUsun_Click;
+        ListaNotatek.SelectionChanged += ListaNotatek_SelectionChanged;
 
         if (!Design.IsDesignMode)
         {
@@ -55,7 +61,7 @@ public partial class MainWindow : Window
         {
             OdswiezListeNotatek(wynik.Notatki);
             UstawKomunikat(null, czyBlad: false);
-            PrzyciskZapisz.IsEnabled = true;
+            ZaktualizujStanPrzyciskow();
             return;
         }
 
@@ -63,14 +69,90 @@ public partial class MainWindow : Window
         UstawKomunikat(
             wynik.KomunikatBledu ?? "Nie udało się odczytać pliku notatki.md. Zapis nowych notatek został zablokowany do ponownego uruchomienia programu.",
             czyBlad: true);
-        PrzyciskZapisz.IsEnabled = false;
+        ZaktualizujStanPrzyciskow();
+    }
+
+    private void ListaNotatek_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        ZaktualizujStanPrzyciskow();
+    }
+
+    private void PrzyciskEdytuj_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_magazyn.CzyZapisZablokowany)
+        {
+            ZaktualizujStanPrzyciskow();
+            return;
+        }
+
+        int indeks = ListaNotatek.SelectedIndex;
+        if (indeks < 0 || indeks >= _aktualneNotatki.Count)
+        {
+            return;
+        }
+
+        Notatka wybrana = _aktualneNotatki[indeks];
+        _indeksEdytowanejNotatki = indeks;
+        PoleTytulu.Text = wybrana.Tytul;
+        PoleTresci.Text = wybrana.Tresc;
+        UstawKomunikat(null, czyBlad: false);
+        ZaktualizujStanPrzyciskow();
+    }
+
+    private void PrzyciskAnuluj_Click(object? sender, RoutedEventArgs e)
+    {
+        WyjdzZTrybuEdycji();
+        UstawKomunikat(null, czyBlad: false);
+        ZaktualizujStanPrzyciskow();
+    }
+
+    private void PrzyciskUsun_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_magazyn.CzyZapisZablokowany)
+        {
+            ZaktualizujStanPrzyciskow();
+            return;
+        }
+
+        int indeks = ListaNotatek.SelectedIndex;
+        if (indeks < 0 || indeks >= _aktualneNotatki.Count)
+        {
+            return;
+        }
+
+        WynikZapisuNotatki wynik = _magazyn.Usun(indeks);
+
+        if (wynik.CzySukces)
+        {
+            if (_indeksEdytowanejNotatki.HasValue)
+            {
+                if (_indeksEdytowanejNotatki.Value == indeks)
+                {
+                    WyjdzZTrybuEdycji();
+                }
+                else if (_indeksEdytowanejNotatki.Value > indeks)
+                {
+                    _indeksEdytowanejNotatki = _indeksEdytowanejNotatki.Value - 1;
+                }
+            }
+
+            OdswiezListeNotatek(wynik.Notatki);
+            UstawKomunikat("Usunięto notatkę.", czyBlad: false);
+            ZaktualizujStanPrzyciskow();
+            return;
+        }
+
+        UstawKomunikat(
+            wynik.KomunikatBledu ?? "Nie udało się usunąć notatki. Dotychczasowe notatki pozostały nienaruszone.",
+            czyBlad: true);
+        ZaktualizujStanPrzyciskow();
     }
 
     private void PrzyciskZapisz_Click(object? sender, RoutedEventArgs e)
     {
         if (_magazyn.CzyZapisZablokowany)
         {
-            PrzyciskZapisz.IsEnabled = false;
+            ZaktualizujStanPrzyciskow();
             return;
         }
 
@@ -86,30 +168,36 @@ public partial class MainWindow : Window
             return;
         }
 
-        var nowaNotatka = new Notatka(tytul, tresc, DateTime.Now);
-        WynikZapisuNotatki wynik = _magazyn.Zapisz(nowaNotatka);
+        bool czyEdycja = _indeksEdytowanejNotatki.HasValue;
+        WynikZapisuNotatki wynik = czyEdycja
+            ? _magazyn.Aktualizuj(_indeksEdytowanejNotatki!.Value, tytul, tresc)
+            : _magazyn.Zapisz(new Notatka(tytul, tresc, DateTime.Now));
 
         if (wynik.CzySukces)
         {
-            PoleTytulu.Text = string.Empty;
-            PoleTresci.Text = string.Empty;
+            WyjdzZTrybuEdycji();
             OdswiezListeNotatek(wynik.Notatki);
-            UstawKomunikat("Zapisano notatkę.", czyBlad: false);
+            UstawKomunikat(czyEdycja ? "Zapisano zmiany." : "Zapisano notatkę.", czyBlad: false);
+            ZaktualizujStanPrzyciskow();
             return;
         }
 
         UstawKomunikat(
             wynik.KomunikatBledu ?? "Nie udało się zapisać notatki. Dotychczasowe notatki pozostały nienaruszone.",
             czyBlad: true);
+        ZaktualizujStanPrzyciskow();
+    }
 
-        if (_magazyn.CzyZapisZablokowany)
-        {
-            PrzyciskZapisz.IsEnabled = false;
-        }
+    private void WyjdzZTrybuEdycji()
+    {
+        _indeksEdytowanejNotatki = null;
+        PoleTytulu.Text = string.Empty;
+        PoleTresci.Text = string.Empty;
     }
 
     private void OdswiezListeNotatek(IReadOnlyList<Notatka> notatki)
     {
+        _aktualneNotatki = notatki;
         var elementy = new List<ElementNotatki>(notatki.Count);
         foreach (Notatka notatka in notatki)
         {
@@ -117,6 +205,19 @@ public partial class MainWindow : Window
         }
 
         ListaNotatek.ItemsSource = elementy;
+        ListaNotatek.SelectedIndex = -1;
+    }
+
+    private void ZaktualizujStanPrzyciskow()
+    {
+        bool zablokowany = _magazyn.CzyZapisZablokowany;
+        bool maWybranaNotatke = ListaNotatek.SelectedIndex >= 0 && ListaNotatek.SelectedIndex < _aktualneNotatki.Count;
+
+        PrzyciskZapisz.IsEnabled = !zablokowany;
+        PrzyciskEdytuj.IsEnabled = !zablokowany && maWybranaNotatke;
+        PrzyciskUsun.IsEnabled = !zablokowany && maWybranaNotatke;
+        PrzyciskAnuluj.IsVisible = _indeksEdytowanejNotatki.HasValue;
+        PrzyciskAnuluj.IsEnabled = !zablokowany && _indeksEdytowanejNotatki.HasValue;
     }
 
     private void UstawKomunikat(string? komunikat, bool czyBlad)

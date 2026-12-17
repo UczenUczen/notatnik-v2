@@ -10,7 +10,7 @@ Program jest przeznaczony dla osób, które chcą szybko zapisywać i przechowyw
 
 ## 3. Co robi
 
-- Udostępnia program okienkowy wykonany w Avalonia, zawierający pole tytułu, pole treści, przycisk „Zapisz”, listę zapisanych notatek oraz komunikaty dla użytkownika.
+- Udostępnia program okienkowy wykonany w Avalonia, zawierający pole tytułu, pole treści, przycisk „Zapisz”, przycisk „Anuluj” (aktywny podczas edycji), listę zapisanych notatek z możliwością wyboru wpisu, przyciski „Edytuj” i „Usuń” dla wybranej notatki oraz komunikaty dla użytkownika.
 - Zapewnia cały interfejs użytkownika oraz wszystkie komunikaty programu w języku polskim, z poprawnymi polskimi znakami.
 - Umożliwia tworzenie notatek zawierających tytuł (mieszczący się w jednej linii) oraz treść (mogącą mieć wiele linii i zawierać składnię Markdown), bez limitu liczby znaków dla tytułu i treści.
 - Odrzuca próbę zapisu notatki, gdy pole tytułu lub pole treści jest puste albo zawiera wyłącznie białe znaki — przy takiej próbie przycisk „Zapisz” pozostaje dostępny, program wyświetla po polsku komunikat „Wpisz tytuł i treść notatki”, nie zapisuje notatki i nie zmienia pliku `notatki.md`.
@@ -22,7 +22,9 @@ Program jest przeznaczony dla osób, które chcą szybko zapisywać i przechowyw
 - Po poprawnym zapisie notatki czyści pola tytułu i treści, wyświetla użytkownikowi potwierdzenie w języku polskim oraz od razu odświeża listę notatek bez konieczności ponownego uruchamiania programu.
 - Obsługuje polskie znaki przy zapisie i odczycie w tytułach, treściach oraz interfejsie.
 - Odczytuje wcześniej zapisane notatki z pliku `notatki.md` po ponownym uruchomieniu programu; jeśli istniejący plik `notatki.md` ma 0 bajtów lub zawiera wyłącznie białe znaki, traktuje go jako pustą listę notatek, a nie błąd struktury.
-- Informuje użytkownika w języku polskim o błędach podczas odczytu i zapisu danych oraz chroni istniejące dane przed utratą, nadpisaniem lub uszkodzeniem; po błędzie odczytu lub wykryciu niezgodnej struktury pliku `notatki.md` (w tym notatki z poprawnym nagłówkiem, ale bez treści, lub więcej niż jednej pustej linii między notatkami) blokuje możliwość zapisywania nowych notatek do czasu ponownego uruchomienia programu po naprawieniu pliku `notatki.md`.
+- Pozwala wybrać zapisaną notatkę z listy, otworzyć ją do edycji w polach tytułu i treści, zapisać wprowadzone zmiany w pliku `notatki.md` (z zachowaniem oryginalnej daty i godziny utworzenia oraz pozycji na liście, przy użyciu bezpiecznego zapisu całego pliku) albo anulować edycję bez zmiany pliku.
+- Pozwala usunąć wybraną notatkę z listy i z pliku `notatki.md` (przez bezpieczne przepisanie pliku; po usunięciu ostatniej notatki plik `notatki.md` staje się pusty), a jeśli usuwana notatka była otwarta do edycji, kończy tryb edycji i czyści pola formularza.
+- Informuje użytkownika w języku polskim o błędach podczas odczytu i zapisu danych (w tym przy próbie zapisu nowej notatki, zapisu zmian po edycji oraz usuwania notatki) oraz chroni istniejące dane przed utratą, nadpisaniem lub uszkodzeniem; po błędzie odczytu lub wykryciu niezgodnej struktury pliku `notatki.md` (w tym notatki z poprawnym nagłówkiem, ale bez treści, lub więcej niż jednej pustej linii między notatkami) blokuje możliwość zapisywania, edytowania i usuwania notatek do czasu ponownego uruchomienia programu po naprawieniu pliku `notatki.md`.
 
 ## 4. Czego nie robi
 
@@ -30,7 +32,7 @@ Program jest przeznaczony dla osób, które chcą szybko zapisywać i przechowyw
 - Nie wymaga połączenia z Internetem i nie nawiązuje żadnych połączeń sieciowych.
 - Nie przechowuje notatek w zewnętrznych usługach ani w chmurze.
 - Nie wymaga korzystania z konta użytkownika.
-- W pierwszej wersji nie umożliwia edytowania, usuwania ani wyszukiwania zapisanych notatek.
+- Nie umożliwia wyszukiwania ani filtrowania zapisanych notatek.
 
 ## 5. Kryteria akceptacji
 
@@ -86,7 +88,25 @@ Sprawdzenie: na systemie Windows otworzyć plik `notatki.md` w innym programie w
 
 Kiedy plik `notatki.md` istnieje, ale podczas jego odczytu wystąpi błąd albo program wykryje niezgodną z formatem strukturę pliku (np. brak dostępu do odczytu, nierozpoznana zawartość, notatka zawierająca poprawny nagłówek bez treści albo więcej niż jedna pusta linia między notatkami), to program informuje użytkownika o problemie w języku polskim (z poprawnymi polskimi znakami), blokuje możliwość zapisywania nowych notatek do czasu ponownego uruchomienia programu po naprawieniu pliku `notatki.md` oraz nie nadpisuje ani nie usuwa pliku `notatki.md`. Istniejący plik `notatki.md`, który ma 0 bajtów lub zawiera wyłącznie białe znaki, jest traktowany jako pusta lista notatek, a nie błąd struktury.
 
-Sprawdzenie: wywołać błąd odczytu istniejącego pliku `notatki.md` (np. odebrać uprawnienia odczytu albo umieścić w pliku niezgodną strukturę: nierozpoznaną zawartość, notatkę z poprawnym nagłówkiem bez treści lub więcej niż jedną pustą linię między notatkami), uruchomić program lub podjąć próbę operacji i sprawdzić komunikat po polsku, zablokowanie możliwości zapisywania nowych notatek do czasu ponownego uruchomienia programu po naprawieniu pliku `notatki.md` oraz to, że plik `notatki.md` nie został usunięty ani nadpisany; osobno sprawdzić, że istniejący plik `notatki.md` o rozmiarze 0 bajtów lub zawierający wyłącznie białe znaki uruchamia program z pustą listą notatek bez błędu.
+Sprawdzenie: wywołać błąd odczytu istniejącego pliku `notatki.md` (np. odebrać uprawnienia odczytu albo umieścić w pliku niezgodną strukturę: nierozpoznaną zawartość, notatkę z poprawnym nagłówkiem bez treści lub więcej niż jedną pustą linię między notatkami), uruchomić program lub podjąć próbę operacji i sprawdzić komunikat po polsku, zablokowanie możliwości zapisywania, edytowania i usuwania notatek do czasu ponownego uruchomienia programu po naprawieniu pliku `notatki.md` oraz to, że plik `notatki.md` nie został usunięty ani nadpisany; osobno sprawdzić, że istniejący plik `notatki.md` o rozmiarze 0 bajtów lub zawierający wyłącznie białe znaki uruchamia program z pustą listą notatek bez błędu.
+
+### K10. Wybór i edycja notatki
+
+Kiedy użytkownik wybierze notatkę z listy i otworzy ją do edycji (przyciskiem „Edytuj”), to jej aktualny tytuł i treść zostają wczytane do pól formularza, a użytkownik może je zmienić i zapisać przyciskiem „Zapisz” (lub zrezygnować przyciskiem „Anuluj”). Zapis zmian odrzuca pusty lub złożony wyłącznie z białych znaków tytuł bądź treść z komunikatem `Wpisz tytuł i treść notatki` bez zmiany pliku `notatki.md`, a przy poprawnych danych przepisuje plik `notatki.md` w UTF-8 z zaktualizowanym tytułem i treścią (zachowując oryginalną datę i godzinę utworzenia oraz kolejność wpisu na liście), czyści pola formularza, kończy tryb edycji, wyświetla potwierdzenie po polsku i natychmiast odświeża listę bez restartu programu.
+
+Sprawdzenie: zapisać co najmniej dwie notatki, wybrać jedną z nich, otworzyć do edycji, zmienić tytuł i treść (w tym z polskimi znakami i `##` w treści), spróbować zapisać pustą wartość (sprawdzić walidację K5), następnie zapisać poprawne zmiany i sprawdzić potwierdzenie, wyczyszczenie pól, odświeżenie listy, zachowanie czasu utworzenia i pozycji wpisu oraz zawartość pliku `notatki.md` także po ponownym uruchomieniu programu.
+
+### K11. Usuwanie notatki
+
+Kiedy użytkownik wybierze notatkę z listy i kliknie przycisk „Usuń”, to wybrana notatka zostaje usunięta z listy oraz z pliku `notatki.md` (przez bezpieczne przepisanie pliku w UTF-8 z zachowaniem pozostałych notatek oddzielonych jedną pustą linią; po usunięciu ostatniej notatki plik staje się pusty i nie powoduje błędu przy kolejnym starcie), program wyświetla potwierdzenie po polsku i odświeża listę bez restartu. Jeśli usuwana notatka była aktualnie otwarta do edycji, tryb edycji zostaje zakończony, a pola formularza wyczyszczone.
+
+Sprawdzenie: przy kilku notatkach wybrać notatkę (także będącą w trakcie edycji), kliknąć „Usuń”, sprawdzić zniknięcie wpisu z listy i pliku `notatki.md`, nienaruszenie pozostałych wpisów i jedną pustą linię między nimi, a następnie usunąć pozostałe notatki aż do pustej listy i uruchomić program ponownie, potwierdzając poprawny start z pustą listą.
+
+### K12. Ochrona danych przy błędach edycji i usuwania
+
+Kiedy podczas zapisywania zmian edytowanej notatki lub usuwania notatki wystąpi błąd zapisu albo plik `notatki.md` jest zablokowany przez inny proces na Windows, to program wyświetla komunikat błędu po polsku, nie uszkadza i nie zmienia dotychczasowej zawartości pliku `notatki.md` ani listy w oknie, a przy nieudanym zapisie edycji pozostawia zmodyfikowany tytuł i treść w polach formularza.
+
+Sprawdzenie: ustawić atrybut tylko do odczytu albo otworzyć `notatki.md` w innym programie z blokadą modyfikacji, spróbować zapisać zmiany edytowanej notatki oraz usunąć notatkę i sprawdzić komunikaty po polsku, zachowanie wpisanych danych w formularzu przy edycji oraz nienaruszoną zawartość pliku `notatki.md`.
 
 ## 6. Do ustalenia
 

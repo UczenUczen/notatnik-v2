@@ -114,3 +114,28 @@ Wniosek: Antigravity przygotował bardziej szczegółowy plan niż ten z poprzed
 ### Refleksja
 
 W trakcie realizacji i końcowego przeglądu w świeżym kontekście (`94bce91..HEAD`) zauważono trzy miejsca, w których specyfikacja okazała się niepełna lub niejednoznaczna. Po pierwsze, w `specs/001-notatnik/specs.md` opisano zasadę dokładnie jednej pustej linii między notatkami i odrzucanie nagłówka bez treści, lecz nie doprecyzowano, jak traktować puste linie na końcu treści wpisanej w formularzu ani pojedynczą pustą linię na początku lub końcu pliku — zauważono to podczas projektowania parsera i serializatora w T02 oraz w przeglądzie końcowym. Po drugie, poza dokładnym komunikatem w K5 specyfikacja nie rozróżniała precyzyjnie zachowania przycisku „Zapisz” dla blokady trwałej po błędzie odczytu (K9 — dezaktywacja do restartu) i błędu zapisu (K7/K8 — możliwość ponowienia próby po usunięciu przeszkody), a także nie przesądzała treści komunikatu przy blokadzie pliku w Windows (gdzie `File.Move` nadpisujący plik otwarty z `FileShare.Read` zgłasza `UnauthorizedAccessException` zamiast `IOException`). Po trzecie, w T01 okazało się, że szablon `avalonia.app` domyślnie generował projekt dla `net11.0`, podczas gdy środowisko dysponowało SDK `10.0.401`, a w przeglądzie końcowym K9 wskazano ryzyko maskowania braku dostępu przez `File.Exists` przy pełnej odmowie odczytu atrybutów pliku; następnym razem warto w specyfikacji i założeniach technicznych od razu określić docelową wersję SDK, zasady przycinania białych znaków na krańcach treści oraz dokładne zachowanie interfejsu dla każdego typu błędu.
+
+
+## Rozbudowa: Edytowanie i usuwanie notatek (T09–T11, kryteria K10–K12)
+
+### Zakres zmian w specyfikacji, planie, zadaniach i kodzie
+
+1. Zaktualizowano [specs.md](specs/001-notatnik/specs.md) (sekcje 3 i 4 oraz nowe kryteria **K10**, **K11**, **K12** i zaktualizowane **K9**), [plan.md](specs/001-notatnik/plan.md) (zadania **T09–T11**) oraz [tasks.md](specs/001-notatnik/tasks.md).
+2. Rozbudowano `Notatnik/Services/MagazynNotatek.cs` o wspólny mechanizm `ZmodyfikujIZapisz` oraz metody `Aktualizuj(int indeks, string nowyTytul, string nowaTresc)` i `Usun(int indeks)`, zachowując format `## RRRR-MM-DD GG:MM — Tytuł`, bezpieczny zapis w UTF-8 przez plik tymczasowy i ochronę przed K7/K8/K9.
+3. Rozbudowano `Notatnik/MainWindow.axaml` i `Notatnik/MainWindow.axaml.cs` o listę z wyborem pojedynczej notatki (`ListBox`), przyciski `Edytuj`, `Usuń` i `Anuluj`, tryb edycji oraz blokadę wszystkich operacji zapisu/edycji/usuwania przy błędzie odczytu K9.
+4. Zweryfikowano zgodność z `konstytucja.md` (pkt 1–6): `Notatnik/Notatnik.csproj` pozostał niezmieniony (zero dodatkowych bibliotek i zero projektu testowego), brak połączeń sieciowych, cały interfejs i komunikaty po polsku.
+
+### Wynik budowania i testów K1–K12
+
+- `dotnet build Notatnik`: `Kompilacja powiodła się. Ostrzeżenia: 0, Liczba błędów: 0`.
+- **Regresja K1–K6 oraz K9:**
+  - Start bez pliku: `Zapisz=True`, `Edytuj=False`, `Usun=False`.
+  - Dodanie dwóch notatek w tej samej minucie (`2026-12-17 09:20`) z polskimi znakami i `## Nagłówek w treści`: zapisano w `notatki.md` w UTF-8 w kolejności od najnowszej, oddzielone jedną pustą linią.
+  - Walidacja K5: dla pustego/białego pola wyświetlono `Wpisz tytuł i treść notatki`, `PlikNiezmieniony=True`.
+  - Blokada K9 przy niepoprawnym pliku (`Niepoprawna zawartość`): `Zapisz=False`, `Edytuj=False`, `Usun=False`, `Nienaruszony=True`, komunikat `Niezgodna struktura pliku: wykryto zawartość przed pierwszym poprawnym nagłówkiem notatki. Zapis nowych notatek został zablokowany do ponownego uruchomienia programu.`
+- **K10. Wybór i edycja notatki — ZALICZONE**
+  - **Dowód:** Po wybraniu starszej notatki (`indeks 1`) aktywowały się przyciski `Edytuj` i `Usuń` (`EdytujEnabled=True`, `UsunEnabled=True`). Kliknięcie `Edytuj` wczytało `Starsza notatka ąęółśżźćń` i pokazało przycisk `Anuluj`. Test anulowania (`Anuluj`) wyczyścił pola bez zmiany `notatki.md` (`PlikNiezmieniony=True`). Test walidacji pustej treści w edycji wyświetlił `Wpisz tytuł i treść notatki` i nie zmienił pliku. Po zapisaniu zmian (`Zmieniony tytuł ĄĆĘŁŃÓŚŹŻ` / `Zmieniona treść\n## Zachowany podnagłówek`) program wyświetlił `Zapisano zmiany.`, wyczyścił pola, natychmiast odświeżył listę (i zachował dane po restarcie), zachowując oryginalny czas utworzenia `2026-12-17 09:20` oraz kolejność poniżej nowszej notatki w `notatki.md`.
+- **K11. Usuwanie notatki — ZALICZONE**
+  - **Dowód:** Wybrano notatkę `indeks 0`, otwarto ją do edycji, a następnie kliknięto `Usuń`. Program wyświetlił `Usunięto notatkę.`, zakończył tryb edycji i wyczyścił pola formularza (`PoleTytulu=''`, `PoleTresci=''`), usunął wpis z listy oraz z `notatki.md`, pozostawiając jedynie `Zmieniony tytuł ĄĆĘŁŃÓŚŹŻ`. Następnie usunięto ostatnią notatkę — plik `notatki.md` uzyskał rozmiar `0` bajtów (`RozmiarPliku=0`), a po restarcie program uruchomił się bez błędu z pustą listą (`ZapiszEnabled=True`, `LiczbaElementow=0`).
+- **K12. Ochrona danych przy błędach edycji i usuwania — ZALICZONE**
+  - **Dowód:** Zarówno przy atrybucie `IsReadOnly = $true`, jak i przy blokadzie przez inny proces (`FileShare.Read`), próba zapisu zmian edytowanej notatki i próba usunięcia notatki wyświetliły komunikat `Brak uprawnień do zapisu pliku notatki.md. Dotychczasowe notatki pozostały nienaruszone.`, pozostawiły niezmodyfikowany plik `notatki.md` (`Nienaruszony=True`), a przy błędzie edycji zachowały wpisany tytuł i treść w formularzu (`Tytul='Zmieniony szkic K12'` / `'Blokada edycji K12'`, `Tresc='Zmieniona treść K12'` / `'Blokada treści K12'`).

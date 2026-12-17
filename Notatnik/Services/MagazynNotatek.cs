@@ -129,10 +129,57 @@ public sealed class MagazynNotatek
     {
         ArgumentNullException.ThrowIfNull(nowaNotatka);
 
+        return ZmodyfikujIZapisz(dotychczasoweNotatki =>
+        {
+            var nowaLista = new List<Notatka>(dotychczasoweNotatki.Count + 1)
+            {
+                nowaNotatka
+            };
+            nowaLista.AddRange(dotychczasoweNotatki);
+            return nowaLista;
+        });
+    }
+
+    public WynikZapisuNotatki Aktualizuj(int indeks, string nowyTytul, string nowaTresc)
+    {
+        ArgumentNullException.ThrowIfNull(nowyTytul);
+        ArgumentNullException.ThrowIfNull(nowaTresc);
+
+        return ZmodyfikujIZapisz(dotychczasoweNotatki =>
+        {
+            if (indeks < 0 || indeks >= dotychczasoweNotatki.Count)
+            {
+                throw new InvalidOperationException("Wybrana notatka nie istnieje już w pliku notatki.md.");
+            }
+
+            var nowaLista = new List<Notatka>(dotychczasoweNotatki);
+            Notatka istniejaca = nowaLista[indeks];
+            nowaLista[indeks] = new Notatka(nowyTytul, nowaTresc, istniejaca.DataUtworzenia);
+            return nowaLista;
+        });
+    }
+
+    public WynikZapisuNotatki Usun(int indeks)
+    {
+        return ZmodyfikujIZapisz(dotychczasoweNotatki =>
+        {
+            if (indeks < 0 || indeks >= dotychczasoweNotatki.Count)
+            {
+                throw new InvalidOperationException("Wybrana notatka nie istnieje już w pliku notatki.md.");
+            }
+
+            var nowaLista = new List<Notatka>(dotychczasoweNotatki);
+            nowaLista.RemoveAt(indeks);
+            return nowaLista;
+        });
+    }
+
+    private WynikZapisuNotatki ZmodyfikujIZapisz(Func<IReadOnlyList<Notatka>, List<Notatka>> budujListe)
+    {
         if (CzyZapisZablokowany)
         {
             return WynikZapisuNotatki.Blad(
-                "Zapis nowych notatek jest zablokowany z powodu błędu odczytu pliku notatki.md. " +
+                "Zapis zmian jest zablokowany z powodu błędu odczytu pliku notatki.md. " +
                 "Napraw plik i uruchom program ponownie.");
         }
 
@@ -181,11 +228,15 @@ public sealed class MagazynNotatek
             }
         }
 
-        var nowaLista = new List<Notatka>(dotychczasoweNotatki.Count + 1)
+        List<Notatka> nowaLista;
+        try
         {
-            nowaNotatka
-        };
-        nowaLista.AddRange(dotychczasoweNotatki);
+            nowaLista = budujListe(dotychczasoweNotatki);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return WynikZapisuNotatki.Blad(ex.Message);
+        }
 
         string nowaZawartosc = FormatNotatek.Serializuj(nowaLista);
 
