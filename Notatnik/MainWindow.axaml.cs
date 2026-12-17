@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Notatnik.Models;
 using Notatnik.Services;
 
@@ -32,6 +33,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        PrzyciskZapisz.Click += PrzyciskZapisz_Click;
 
         if (!Design.IsDesignMode)
         {
@@ -45,20 +47,58 @@ public partial class MainWindow : Window
 
         if (wynik.CzySukces)
         {
-            var elementy = new List<ElementNotatki>(wynik.Notatki.Count);
-            foreach (Notatka notatka in wynik.Notatki)
-            {
-                elementy.Add(new ElementNotatki(notatka));
-            }
-
-            ListaNotatek.ItemsSource = elementy;
-            TekstKomunikatu.Text = string.Empty;
-            TekstKomunikatu.IsVisible = false;
+            OdswiezListeNotatek(wynik.Notatki);
+            UstawKomunikat(null);
             return;
         }
 
-        ListaNotatek.ItemsSource = Array.Empty<ElementNotatki>();
-        TekstKomunikatu.Text = wynik.KomunikatBledu ?? string.Empty;
+        OdswiezListeNotatek(Array.Empty<Notatka>());
+        UstawKomunikat(wynik.KomunikatBledu);
+    }
+
+    private void PrzyciskZapisz_Click(object? sender, RoutedEventArgs e)
+    {
+        string tytul = (PoleTytulu.Text ?? string.Empty)
+            .Replace("\r\n", " ")
+            .Replace('\r', ' ')
+            .Replace('\n', ' ');
+        string tresc = PoleTresci.Text ?? string.Empty;
+
+        if (string.IsNullOrWhiteSpace(tytul) || string.IsNullOrWhiteSpace(tresc))
+        {
+            UstawKomunikat("Wpisz tytuł i treść notatki");
+            return;
+        }
+
+        var nowaNotatka = new Notatka(tytul, tresc, DateTime.Now);
+        WynikZapisuNotatki wynik = _magazyn.Zapisz(nowaNotatka);
+
+        if (wynik.CzySukces)
+        {
+            PoleTytulu.Text = string.Empty;
+            PoleTresci.Text = string.Empty;
+            OdswiezListeNotatek(wynik.Notatki);
+            UstawKomunikat("Zapisano notatkę.");
+            return;
+        }
+
+        UstawKomunikat(wynik.KomunikatBledu ?? "Nie udało się zapisać notatki.");
+    }
+
+    private void OdswiezListeNotatek(IReadOnlyList<Notatka> notatki)
+    {
+        var elementy = new List<ElementNotatki>(notatki.Count);
+        foreach (Notatka notatka in notatki)
+        {
+            elementy.Add(new ElementNotatki(notatka));
+        }
+
+        ListaNotatek.ItemsSource = elementy;
+    }
+
+    private void UstawKomunikat(string? komunikat)
+    {
+        TekstKomunikatu.Text = komunikat ?? string.Empty;
         TekstKomunikatu.IsVisible = !string.IsNullOrEmpty(TekstKomunikatu.Text);
     }
 }
