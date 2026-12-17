@@ -2,8 +2,75 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        xmlns:local="clr-namespace:Notatnik"
+        mc:Ignorable="d" d:DesignWidth="720" d:DesignHeight="640"
         x:Class="Notatnik.MainWindow"
-        Title="Notatnik">
-    Welcome to Avalonia!
+        Title="Notatnik"
+        Width="720"
+        Height="640"
+        MinWidth="480"
+        MinHeight="480">
+    <Grid RowDefinitions="Auto,Auto,*" Margin="16">
+        <StackPanel Grid.Row="0" Spacing="8">
+            <TextBlock Text="Tytuł" FontWeight="SemiBold" />
+            <TextBox x:Name="PoleTytulu"
+                     AcceptsReturn="False"
+                     TextWrapping="NoWrap" />
+
+            <TextBlock Text="Treść" FontWeight="SemiBold" Margin="0,4,0,0" />
+            <TextBox x:Name="PoleTresci"
+                     AcceptsReturn="True"
+                     TextWrapping="Wrap"
+                     Height="130"
+                     VerticalContentAlignment="Top"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto" />
+
+            <Button x:Name="PrzyciskZapisz"
+                    Content="Zapisz"
+                    HorizontalAlignment="Left"
+                    Margin="0,4,0,0" />
+        </StackPanel>
+
+        <TextBlock x:Name="TekstKomunikatu"
+                   Grid.Row="1"
+                   TextWrapping="Wrap"
+                   Margin="0,12,0,0"
+                   IsVisible="False" />
+
+        <Grid Grid.Row="2" RowDefinitions="Auto,*" Margin="0,12,0,0">
+            <TextBlock Grid.Row="0"
+                       Text="Zapisane notatki"
+                       FontWeight="SemiBold"
+                       Margin="0,0,0,8" />
+
+            <ScrollViewer Grid.Row="1"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl x:Name="ListaNotatek">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="local:ElementNotatki">
+                            <Border BorderThickness="1"
+                                    BorderBrush="#40808080"
+                                    CornerRadius="6"
+                                    Padding="12"
+                                    Margin="0,0,0,8">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding Tytul}"
+                                               FontWeight="SemiBold"
+                                               FontSize="15"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding CzasUtworzenia}"
+                                               FontSize="12"
+                                               Opacity="0.7" />
+                                    <TextBlock Text="{Binding Tresc}"
+                                               TextWrapping="Wrap"
+                                               Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
 </Window>
